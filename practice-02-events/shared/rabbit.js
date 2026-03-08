@@ -3,6 +3,14 @@ const amqp = require('amqplib');
 const DEFAULT_RETRIES = 10;
 const DEFAULT_DELAY = 3000;
 const MAX_DELAY = 30000;
+const DEFAULT_DLQ_EXCHANGE = 'orders.dlq.exchange';
+
+const MAIN_QUEUES = ['payments.queue', 'inventory.queue', 'notifications.queue'];
+const RESULT_TOPOLOGY = [
+  { exchange: 'results.payment', queue: 'payment.results' },
+  { exchange: 'results.inventory', queue: 'inventory.results' },
+  { exchange: 'results.notification', queue: 'notification.results' }
+];
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -58,8 +66,50 @@ function getRetryCount(msg) {
   return xDeath.reduce((sum, entry) => sum + (Number(entry?.count) || 0), 0);
 }
 
+async function assertPracticeTopology(channel, dlqExchangeName = DEFAULT_DLQ_EXCHANGE) {
+  await channel.assertExchange('orders.exchange', 'fanout', { durable: true });
+  await channel.assertExchange('orders.retry.exchange', 'direct', { durable: true });
+  await channel.assertExchange('orders.return.exchange', 'direct', { durable: true });
+  await channel.assertExchange(dlqExchangeName, 'fanout', { durable: true });
+
+  await channel.assertQueue('orders.dlq', { durable: true });
+  await channel.bindQueue('orders.dlq', dlqExchangeName, '');
+
+  for (const queueName of MAIN_QUEUES) {
+    const retryQueueName = queueName.replace('.queue', '.retry.queue');
+
+    await channel.assertQueue(queueName, {
+      durable: true,
+      arguments: {
+        'x-dead-letter-exchange': 'orders.retry.exchange',
+        'x-dead-letter-routing-key': queueName
+      }
+    });
+
+    await channel.assertQueue(retryQueueName, {
+      durable: true,
+      arguments: {
+        'x-message-ttl': 1000,
+        'x-dead-letter-exchange': 'orders.return.exchange',
+        'x-dead-letter-routing-key': queueName
+      }
+    });
+
+    await channel.bindQueue(queueName, 'orders.exchange', '');
+    await channel.bindQueue(retryQueueName, 'orders.retry.exchange', queueName);
+    await channel.bindQueue(queueName, 'orders.return.exchange', queueName);
+  }
+
+  for (const result of RESULT_TOPOLOGY) {
+    await channel.assertExchange(result.exchange, 'fanout', { durable: true });
+    await channel.assertQueue(result.queue, { durable: true });
+    await channel.bindQueue(result.queue, result.exchange, '');
+  }
+}
+
 module.exports = {
   connectWithRetry,
-  getRetryCount
+  getRetryCount,
+  assertPracticeTopology
 };
 

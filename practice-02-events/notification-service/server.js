@@ -1,5 +1,5 @@
 const fs = require('fs');
-const { connectWithRetry, getRetryCount } = require('/app/shared/rabbit');
+const { connectWithRetry, getRetryCount, assertPracticeTopology } = require('/app/shared/rabbit');
 
 const QUEUE = 'notifications.queue';
 const RESULTS_EXCHANGE = 'results.notification';
@@ -25,6 +25,7 @@ try {
 
 async function main() {
   const { connection, channel } = await connectWithRetry(process.env.RABBITMQ_URL);
+  await assertPracticeTopology(channel, process.env.DLQ_EXCHANGE || 'orders.dlq.exchange');
   await channel.prefetch(1);
 
   console.log(`[Notification] Consuming from ${QUEUE}`);

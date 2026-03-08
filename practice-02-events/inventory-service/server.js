@@ -1,4 +1,4 @@
-const { connectWithRetry, getRetryCount } = require('/app/shared/rabbit');
+const { connectWithRetry, getRetryCount, assertPracticeTopology } = require('/app/shared/rabbit');
 
 const QUEUE = 'inventory.queue';
 const RESULTS_EXCHANGE = 'results.inventory';
@@ -7,6 +7,7 @@ const FAIL_RATE = parseInt(process.env.INVENTORY_FAIL_RATE) || 10;
 
 async function main() {
   const { connection, channel } = await connectWithRetry(process.env.RABBITMQ_URL);
+  await assertPracticeTopology(channel, process.env.DLQ_EXCHANGE || 'orders.dlq.exchange');
   await channel.prefetch(1);
 
   console.log(`[Inventory] Consuming from ${QUEUE}, fail rate: ${FAIL_RATE}%`);

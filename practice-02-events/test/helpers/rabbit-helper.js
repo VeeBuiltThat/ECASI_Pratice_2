@@ -1,8 +1,8 @@
 const amqp = require('amqplib');
 const axios = require('axios');
 
-const RABBITMQ_URL = process.env.RABBITMQ_URL || 'amqp://guest:guest@localhost:5672';
-const MGMT_BASE_URL = process.env.RABBITMQ_MGMT_URL || 'http://localhost:15672/api';
+const RABBITMQ_URL = process.env.RABBITMQ_URL || 'amqp://guest:guest@localhost:5673';
+const MGMT_BASE_URL = process.env.RABBITMQ_MGMT_URL || 'http://localhost:15673/api';
 const MGMT_USER = process.env.RABBITMQ_USER || 'guest';
 const MGMT_PASS = process.env.RABBITMQ_PASS || 'guest';
 

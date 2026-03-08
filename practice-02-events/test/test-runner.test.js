@@ -13,7 +13,7 @@ const {
 } = require('./helpers/rabbit-helper');
 
 const ORDER_SERVICE_URL = process.env.ORDER_SERVICE_URL || 'http://localhost:3000';
-const RABBIT_MGMT_URL = process.env.RABBITMQ_MGMT_URL || 'http://localhost:15672/api/overview';
+const RABBIT_MGMT_URL = process.env.RABBITMQ_MGMT_URL || 'http://localhost:15673/api/overview';
 
 const COMPOSE_FILE = path.resolve(__dirname, '..', 'docker-compose.yml');
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -282,7 +282,7 @@ describe('Practice 2 Event-Driven Messaging', () => {
 
     await sleep(6000);
 
-    const conn = await amqp.connect(process.env.RABBITMQ_URL || 'amqp://guest:guest@localhost:5672');
+    const conn = await amqp.connect(process.env.RABBITMQ_URL || 'amqp://guest:guest@localhost:5673');
     const channel = await conn.createChannel();
 
     const deadline = Date.now() + 10000;

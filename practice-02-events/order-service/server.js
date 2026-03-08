@@ -1,6 +1,6 @@
 const express = require('express');
 const { v4: uuidv4 } = require('uuid');
-const { connectWithRetry } = require('/app/shared/rabbit');
+const { connectWithRetry, assertPracticeTopology } = require('/app/shared/rabbit');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -61,6 +61,7 @@ let channel;
 
 async function start() {
   const { connection, channel: ch } = await connectWithRetry(process.env.RABBITMQ_URL);
+  await assertPracticeTopology(ch, process.env.DLQ_EXCHANGE || 'orders.dlq.exchange');
   channel = ch; // save for use in routes
 
   app.listen(PORT, () => {
